@@ -1,17 +1,12 @@
-let productos = [
-  { codigo: "P001", nombre: "Camiseta", precio: 12.5, stock: 20, emoji: "👕" },
-  { codigo: "P002", nombre: "Gorra", precio: 8.0, stock: 15, emoji: "🧢" },
-  { codigo: "P003", nombre: "Zapatos", precio: 45.0, stock: 5, emoji: "👟" },
-  { codigo: "P004", nombre: "Mochila", precio: 30.0, stock: 8, emoji: "🎒" },
-  { codigo: "P005", nombre: "Medias", precio: 3.5, stock: 40, emoji: "🧦" },
-  { codigo: "P006", nombre: "chompa", precio: 10, stock: 15, emoji: "🧥" }
-];
+const API_CATALOGO = "http://127.0.0.1:5000";
+const API_COTIZACION = "http://localhost:8080";
 
+let productos = [];
 const carrito = {};
-const listaProductos = document.querySelector("#lista-productos");
 
-function dinero(valor) {
-  return "$" + valor.toFixed(2);
+const listaProductos = document.querySelector("#lista-productos");
+ function dinero(valor) {
+    return "$" + valor.toFixed(2);
 }
 
 function pintarProductos(lista) {
@@ -29,6 +24,7 @@ function pintarProductos(lista) {
   }
 }
 
+// ===== 3.4 Agregar al carrito =====
 const listaCarrito = document.querySelector("#lista-carrito");
 const contador = document.querySelector("#contador");
 const mensaje = document.querySelector("#mensaje");
@@ -65,7 +61,7 @@ function pintarCarrito() {
       <li>
         <span>${cantidad} × ${p.nombre}</span>
         <span>${dinero(p.precio * cantidad)}</span>
-        <button class="quitar" onclick="quitar('${codigo}')">✕</button>
+        <button class="quitar" onclick="quitar('${codigo}')">Quitar</button>
       </li>`;
   }
   if (unidades === 0) {
@@ -74,6 +70,13 @@ function pintarCarrito() {
   contador.textContent = unidades;
 }
 
+function actualizar() {
+  pintarProductos(filtrar());
+  pintarCarrito();
+  mostrarResumen();
+}
+
+// ===== 3.5 Subtotal y quitar productos =====
 const resumen = document.querySelector("#resumen");
 const botonConfirmar = document.querySelector("#btn-confirmar");
 
@@ -85,21 +88,33 @@ function calcularSubtotal() {
   return subtotal;
 }
 
-function mostrarResumen() {
+async function mostrarResumen() {
   const subtotal = calcularSubtotal();
-  resumen.innerHTML = `<p class="total">Subtotal: ${dinero(subtotal)}</p>`;
   botonConfirmar.disabled = subtotal === 0;
-}
+
+  if (subtotal === 0){
+    resumen.innerHTML = "";
+    return
+  }
+  try{ const respuesta = await fetch(
+    API_COTIZACION + "/api/cotizacion?subtotal=" + subtotal
+  );
+  const c = await respuesta.json();
+  resumen.innerHTML = `
+      <p>Subtotal: ${dinero(c.subtotal)}</p>
+      <p>Descuento (${c.porcentaje} %): -${dinero(c.descuento)}</p>
+      <p>IVA 15 %: ${dinero(c.iva)}</p>
+      <p class="total">Total: ${dinero(c.total)}</p>`;
+} catch(error) {
+resumen.innerHTML = `
+          <p>Subtotal: ${dinero(subtotal)}</p>
+          <p class="error">No se pudo calcular el total: revisa Java (puerto 8080).</p>`;
+      }
+    }
 
 function quitar(codigo) {
   delete carrito[codigo];
   actualizar();
-}
-
-function actualizar() {
-  pintarProductos(filtrar());
-  pintarCarrito();
-  mostrarResumen();
 }
 
 // ===== 3.6 Buscador en vivo =====
@@ -112,5 +127,42 @@ function filtrar() {
 
 campoBuscar.addEventListener("input", actualizar);
 
+// ===== 4.4 Pedir los productos a Python =====
+async function cargarProductos() {
+  try {
+    const respuesta = await fetch(API_CATALOGO + "/api/productos");
+    productos = await respuesta.json();
+    actualizar();
+  } catch (error) {
+    mostrarMensaje("No se pudo conectar con el catálogo (Python, puerto 5000)", "error");
+  }
+}
 
-actualizar();
+
+async function confirmarCompra() {
+  const items = [];
+  for (const codigo in carrito) {
+    items.push({ codigo: codigo, cantidad: carrito[codigo] });
+  }
+
+  const respuesta = await fetch(API_CATALOGO + "/api/pedidos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ items: items }),
+  });
+
+  const datos = await respuesta.json();
+  if (respuesta.ok) {
+    for (const codigo in carrito) {
+      delete carrito[codigo];
+    }
+    await cargarProductos();
+    mostrarMensaje("¡Pedido #" + datos.pedido + " confirmado!", "ok");
+  } else {
+    mostrarMensaje(datos.error, "error");
+  }
+}
+
+botonConfirmar.addEventListener("click", confirmarCompra);
+
+cargarProductos();

@@ -1,0 +1,31 @@
+# Toda la tienda con un solo comando: docker compose up --build
+services:
+  catalogo:
+    build:
+      context: .                            # desde la raíz, para poder copiar basedatos/tienda.sql
+      dockerfile: catalogo-python/dockerfile
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./basedatos:/basedatos              # la base de la computadora, compartida con PHP
+
+  cotizacion:
+    build: ./cotizacion-java
+    ports:
+      - "8083:8080"                         # afuera 8083, adentro Java sigue en 8080
+
+  admin:
+    image: php:8.3-apache
+    ports:
+      - "8082:80"
+    volumes:
+      - ./login-php:/var/www/html/login-php
+      - ./frontend:/var/www/html/frontend:ro
+      - ./basedatos:/var/www/html/basedatos
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "8001:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro

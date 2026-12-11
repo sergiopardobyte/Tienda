@@ -1,0 +1,6 @@
+# Lo que NO se manda a Docker al armar las imágenes
+.git
+**/venv
+**/.venv
+**/__pycache__
+basedatos/tienda.db

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tienda</title>
-    <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/estilos.css?v=claro-1">
 </head>
 <body>
   <header class="encabezado">
@@ -12,6 +12,7 @@
     <nav>
       <a href="#catalogo">Catálogo</a>
       <a href="#carrito">Carrito (<span id="contador">0</span>)</a>
+      <a href="http://localhost:8082/login-php/panel.php">Administrar</a>
     </nav>
   </header>
 
@@ -22,7 +23,29 @@
       <input id="buscar" type="search" placeholder="Ej.: camiseta">
 
       <div id="lista-productos" class="grilla">
-        
+        <article class="tarjeta">
+          <div class="emoji">👕</div>
+          <h3>Camiseta</h3>
+          <p class="precio">$12.50</p>
+          <p class="stock">Disponibles: 20</p>
+          <button class="boton">Agregar</button>
+        </article>
+
+        <article class="tarjeta">
+          <div class="emoji">🧢</div>
+          <h3>Gorra</h  3>
+          <p class="precio">$8.00</p>
+          <p class="stock">Disponibles: 15</p>
+          <button class="boton">Agregar</button>
+        </article>
+
+        <article class="tarjeta">
+          <div class="emoji">👟</div>
+          <h3>Zapatos</h3>
+          <p class="precio">$45.00</p>
+          <p class="stock">Disponibles: 5</p>
+          <button class="boton">Agregar</button>
+        </article>
       </div>
     </section>
 
@@ -42,7 +65,8 @@
  <footer class="pie">
    <p>Programación Básica &amp; Desarrollo Web con MVC · Clase 2</p>
  </footer>
-<script src="js/app.js"></script>
 
+
+  <script src="js/app.js"></script>
 </body>
 </html>
